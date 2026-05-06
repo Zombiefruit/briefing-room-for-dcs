@@ -24,6 +24,7 @@ using System.Linq;
 using BriefingRoom4DCS.Data;
 using BriefingRoom4DCS.Generator.UnitMaker;
 using BriefingRoom4DCS.Mission;
+using BriefingRoom4DCS.Template;
 
 namespace BriefingRoom4DCS.Generator.Mission
 {
@@ -102,35 +103,259 @@ namespace BriefingRoom4DCS.Generator.Mission
             GroupInfo? groupInfo = AddMissionFeature(briefingRoom, featureDB, ref mission, spawnPoint, coordinates2, ref extraSettings, missionLevelFeature: true);
 
             if (featureID == "RandomSetbacks")
-                mission.AppendValue("ScriptMissionFeatures", BuildRandomSetbackEventsLua());
+                mission.AppendValue("ScriptMissionFeatures", BuildRandomSetbackEventsLua(TryCreateRandomSetbackSamGroup(briefingRoom, ref mission), mission.TemplateRecord.RandomSetbackChance));
 
             AddBriefingRemarkFromFeature(featureDB, ref mission, false, groupInfo, extraSettings);
         }
 
-        private static string BuildRandomSetbackEventsLua()
+        private static string BuildRandomSetbackEventsLua() => BuildRandomSetbackEventsLua("", 100);
+
+        private static string BuildRandomSetbackEventsLua(string hiddenSamGroupName) => BuildRandomSetbackEventsLua(hiddenSamGroupName, 100);
+
+        private static string BuildRandomSetbackEventsLua(string hiddenSamGroupName, int randomSetbackChance)
         {
+            var hiddenSamGroupLua = string.IsNullOrEmpty(hiddenSamGroupName) ? "nil" : $@"""{hiddenSamGroupName}""";
             return @"
+briefingRoom.mission.missionFeatures.randomSetbacks.chance = " + randomSetbackChance + @"
 briefingRoom.mission.missionFeatures.randomSetbacks.events = {
   {
-    id = ""intel_update"",
+    id = ""target_relocated"",
+    taskTypes = { ""DestroyAll"", ""DestroyAllExceptAirDefense"", ""DestroyTrackingRadars"", ""Disable"", ""FlyNearEnemy"" },
     chance = 30,
-    radioMessage = ""$LANG_RANDOMSETBACKINTELUPDATE$"",
+    radioMessage = ""$LANG_RANDOMSETBACKTARGETRELOCATED$"",
     radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event)
+    end,
   },
   {
-    id = ""reinforcements_inbound"",
+    id = ""strike_target_reinforced"",
+    taskTypes = { ""DestroyAll"", ""DestroyAllExceptAirDefense"", ""DestroyTrackingRadars"", ""Disable"", ""SupportAttack"" },
     chance = 25,
-    radioMessage = ""$LANG_RANDOMSETBACKREINFORCEMENTS$"",
-    radioSound = ""RadioHQCAPSupport"",
+    radioMessage = ""$LANG_RANDOMSETBACKTARGETREINFORCED$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.increaseTargetCount(event, 1, 3)
+    end,
   },
   {
     id = ""sam_active"",
+    taskTypes = { ""DestroyAll"", ""DestroyAllExceptAirDefense"", ""DestroyTrackingRadars"", ""Disable"", ""FlyNearEnemy"", ""SupportAttack"", ""DefendAttack"" },
     chance = 20,
     radioMessage = ""$LANG_RANDOMSETBACKSAMACTIVE$"",
     radioSound = ""RadioHQNewObjective"",
+    activateGroupName = " + hiddenSamGroupLua + @",
+  },
+  {
+    id = ""strike_intel_wrong"",
+    taskTypes = { ""DestroyAll"", ""DestroyAllExceptAirDefense"", ""DestroyTrackingRadars"", ""Disable"" },
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKINTELWRONG$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.increaseTargetCount(event)
+    end,
+  },
+  {
+    id = ""strike_targets_dispersed"",
+    taskTypes = { ""DestroyAll"", ""DestroyAllExceptAirDefense"", ""DestroyTrackingRadars"", ""Disable"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKTARGETSDISPERSED$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event, 3000, 10000)
+      briefingRoom.mission.missionFeatures.randomSetbacks.increaseTargetCount(event, 1, 2)
+    end,
+  },
+  {
+    id = ""air_reinforcements_inbound"",
+    taskTypes = { ""HoldSuperiority"", ""Escort"", ""FlyNearAlly"", ""FlyNearEnemy"" },
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKREINFORCEMENTS$"",
+    radioSound = ""RadioHQCAPSupport"",
+    callback = function(event)
+      if briefingRoom.aircraftActivator ~= nil then
+        briefingRoom.aircraftActivator.pushFromReserveQueue()
+      end
+    end,
+  },
+  {
+    id = ""air_picture_changed"",
+    taskTypes = { ""HoldSuperiority"", ""Escort"", ""FlyNearAlly"", ""FlyNearEnemy"" },
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKAIRPICTURECHANGED$"",
+    radioSound = ""RadioHQCAPSupport"",
+    flagName = ""BR_RANDOMSETBACK_AIR_PICTURE_CHANGED"",
+  },
+  {
+    id = ""air_friendlies_delayed"",
+    taskTypes = { ""HoldSuperiority"", ""Escort"", ""FlyNearAlly"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKFRIENDLIESDELAYED$"",
+    radioSound = ""RadioHQNewObjective"",
+    flagName = ""BR_RANDOMSETBACK_FRIENDLIES_DELAYED"",
+  },
+  {
+    id = ""escort_principal_delayed"",
+    taskTypes = { ""Escort"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKESCORTDELAYED$"",
+    radioSound = ""RadioHQNewObjective"",
+    flagName = ""BR_RANDOMSETBACK_ESCORT_DELAYED"",
+  },
+  {
+    id = ""transport_lz_compromised"",
+    taskTypes = { ""TransportCargo"", ""TransportDynamicCargo"", ""TransportTroops"", ""ExtractTroops"", ""LandNearAlly"", ""LandNearEnemy"", ""CaptureLocation"" },
+    chance = 30,
+    radioMessage = ""$LANG_RANDOMSETBACKLZCOMPROMISED$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event, 1500, 7000)
+    end,
+  },
+  {
+    id = ""transport_ground_fire"",
+    taskTypes = { ""TransportCargo"", ""TransportDynamicCargo"", ""TransportTroops"", ""ExtractTroops"", ""LandNearAlly"", ""LandNearEnemy"" },
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKGROUNDFIRE$"",
+    radioSound = ""RadioHQNewObjective"",
+    flagName = ""BR_RANDOMSETBACK_GROUND_FIRE"",
+  },
+  {
+    id = ""transport_delay"",
+    taskTypes = { ""TransportCargo"", ""TransportDynamicCargo"", ""TransportTroops"", ""ExtractTroops"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKTRANSPORTDELAY$"",
+    radioSound = ""RadioHQNewObjective"",
+    flagName = ""BR_RANDOMSETBACK_TRANSPORT_DELAY"",
+  },
+  {
+    id = ""ground_counterattack"",
+    taskTypes = { ""DefendAttack"", ""SupportAttack"", ""Hold"", ""CaptureLocation"" },
+    chance = 30,
+    radioMessage = ""$LANG_RANDOMSETBACKCOUNTERATTACK$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.increaseTargetCount(event, 1, 4)
+    end,
+  },
+  {
+    id = ""ground_push_stalled"",
+    taskTypes = { ""DefendAttack"", ""SupportAttack"", ""Hold"", ""CaptureLocation"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKFRIENDLYPUSHSTALLED$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.stallFriendlyPush()
+    end,
+  },
+  {
+    id = ""ground_axis_changed"",
+    taskTypes = { ""DefendAttack"", ""SupportAttack"", ""Hold"", ""CaptureLocation"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKGROUNDAXISCHANGED$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event, 2000, 8000)
+    end,
+  },
+  {
+    id = ""recon_emissions_intermittent"",
+    taskTypes = { ""FlyNearEnemy"", ""FlyNearAlly"" },
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKEMISSIONSINTERMITTENT$"",
+    radioSound = ""RadioHQNewObjective"",
+    flagName = ""BR_RANDOMSETBACK_EMISSIONS_INTERMITTENT"",
+  },
+  {
+    id = ""recon_target_moved"",
+    taskTypes = { ""FlyNearEnemy"", ""FlyNearAlly"" },
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKRECONTARGETMOVED$"",
+    radioSound = ""RadioHQNewObjective"",
+    callback = function(event)
+      briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event, 3000, 12000)
+    end,
+  },
+  {
+    id = ""recon_patrol_alerted"",
+    taskTypes = { ""FlyNearEnemy"", ""FlyNearAlly"" },
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKPATROLALERTED$"",
+    radioSound = ""RadioHQNewObjective"",
+    flagName = ""BR_RANDOMSETBACK_PATROL_ALERTED"",
   },
 }
 ";
+        }
+
+        private static string TryCreateRandomSetbackSamGroup(IBriefingRoom briefingRoom, ref DCSMission mission)
+        {
+            var families = new List<UnitFamily>
+            {
+                UnitFamily.VehicleSAMShortIR,
+                UnitFamily.VehicleSAMShort,
+                UnitFamily.VehicleAAA,
+                UnitFamily.InfantryMANPADS
+            };
+            var validSpawnPoints = new[] { SpawnPointType.LandSmall, SpawnPointType.LandMedium, SpawnPointType.LandLarge };
+            var spawnPoint = SpawnPointSelector.GetRandomSpawnPoint(
+                briefingRoom.Database,
+                ref mission,
+                validSpawnPoints,
+                mission.ObjectivesCenter,
+                new MinMaxD(5, 25),
+                mission.AverageInitialPosition,
+                new MinMaxD(5, 99999),
+                GeneratorTools.GetSpawnPointCoalition(mission.TemplateRecord, Side.Enemy),
+                UnitFamily.VehicleSAMShort);
+
+            if (!spawnPoint.HasValue)
+            {
+                briefingRoom.PrintTranslatableWarning("NoSpawnPointForMissionFeature", "RandomSetbacks");
+                return "";
+            }
+
+            var extraSettings = new Dictionary<string, object>();
+            var (units, unitDBs) = UnitGenerator.GetUnits(
+                briefingRoom,
+                ref mission,
+                families,
+                1,
+                Side.Enemy,
+                GroupFlags.AlwaysHidden,
+                ref extraSettings,
+                true);
+
+            if (units.Count == 0 || unitDBs.Count == 0)
+            {
+                SpawnPointSelector.RecoverSpawnPoint(ref mission, spawnPoint.Value);
+                return "";
+            }
+
+            var groupInfo = UnitGenerator.AddUnitGroup(
+                briefingRoom,
+                ref mission,
+                units,
+                Side.Enemy,
+                unitDBs.First().Families.First(),
+                "Vehicle",
+                "Vehicle",
+                spawnPoint.Value,
+                GroupFlags.AlwaysHidden,
+                extraSettings);
+
+            if (!groupInfo.HasValue)
+            {
+                SpawnPointSelector.RecoverSpawnPoint(ref mission, spawnPoint.Value);
+                return "";
+            }
+
+            groupInfo.Value.DCSGroup.LateActivation = true;
+            groupInfo.Value.DCSGroup.HiddenOnMFD = true;
+            groupInfo.Value.DCSGroup.HiddenOnPlanner = true;
+
+            return groupInfo.Value.Name;
         }
 
         private static void ForEachAirbase(IBriefingRoom briefingRoom, ref DCSMission mission, string featureID, DBEntryFeatureMission featureDB, Coalition coalition)

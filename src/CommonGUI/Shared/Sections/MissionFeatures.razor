@@ -9,6 +9,14 @@
         GroupingField="@(item => item.Category.Get(briefingRoom.LanguageKey))" ValueField="@(item =>item.ID)"
         SelectedValues="Template.MissionFeatures" TItem="DatabaseEntryInfo" TItemOutput="string">
     </CheckBoxList>
+    @if (Template.MissionFeatures.Contains("RandomSetbacks"))
+    {
+        <div class="form-group">
+            <label>@briefingRoom.Translate("RandomSetbackChance")</label>
+            <InputNumber class="form-control" min="0" max="100" @bind-Value="Template.RandomSetbackChance"></InputNumber>
+            <small class="form-text text-muted">@briefingRoom.Translate("RandomSetbackChanceDescription")</small>
+        </div>
+    }
 </div>
 @code {
     [Parameter] public string SearchTerm { get; set; }

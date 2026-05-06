@@ -50,6 +50,8 @@ namespace BriefingRoom4DCS.Template
         private string FlightPlanTheaterDestinationAirbase_;
         public List<string> MissionFeatures { get { return MissionFeatures_; } set { MissionFeatures_ = Database.CheckIDs<DBEntryFeatureMission>(value.ToArray()).ToList(); } }
         private List<string> MissionFeatures_ = new();
+        public int RandomSetbackChance { get { return RandomSetbackChance_; } set { RandomSetbackChance_ = Toolbox.Clamp(value, 0, 100); } }
+        private int RandomSetbackChance_ = 100;
         public List<string> Mods { get { return Mods_; } set { Mods_ = Database.CheckIDs<DBEntryDCSMod>(value.ToArray()).ToList(); } }
         private List<string> Mods_ = new();
         public FogOfWar OptionsFogOfWar { get; set; }
@@ -107,6 +109,7 @@ namespace BriefingRoom4DCS.Template
                 "FriendlyTankerBasket",
                 "FriendlyTankerBoom"
             };
+            RandomSetbackChance = 100;
 
             Mods = new List<string>();
 
@@ -158,6 +161,7 @@ namespace BriefingRoom4DCS.Template
             FlightPlanTheaterDestinationAirbase = ini.GetValue("FlightPlan", "TheaterDestinationAirbase", FlightPlanTheaterDestinationAirbase);
 
             MissionFeatures = ini.GetValueDistinctList<string>("MissionFeatures", "MissionFeatures");
+            RandomSetbackChance = ini.GetValue("MissionFeatures", "RandomSetbackChance", RandomSetbackChance);
 
             Mods = ini.GetValueArray<string>("Mods", "Mods").ToList();
 
@@ -216,6 +220,7 @@ namespace BriefingRoom4DCS.Template
             ini.SetValue("FlightPlan", "TheaterDestinationAirbase", FlightPlanTheaterDestinationAirbase);
 
             ini.SetValueArray("MissionFeatures", "MissionFeatures", MissionFeatures.ToArray());
+            ini.SetValue("MissionFeatures", "RandomSetbackChance", RandomSetbackChance);
 
             ini.SetValueArray("Mods", "Mods", Mods.ToArray());
 

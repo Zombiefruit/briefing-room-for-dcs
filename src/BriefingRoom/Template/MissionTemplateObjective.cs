@@ -96,6 +96,7 @@ namespace BriefingRoom4DCS.Template
             ProgressionDependentIsAny = ini.GetValue<bool>(section, $"{key}.Progression.IsAny");
             ProgressionOptions = ini.GetValueArray<ObjectiveProgressionOption>(section, $"{key}.Progression.Options").ToList();
             ProgressionOverrideCondition = ini.GetValue<string>(section, $"{key}.Progression.OverrideCondition");
+            IsSecondaryObjective = ini.GetValue<bool>(section, $"{key}.SecondaryObjective", false);
             CoordinateHint_ = ini.GetValue<Coordinates>(section, $"{key}.CoordinateHint");
             foreach (var subKey in ini.GetKeysInSection(section)
                 .Where(x => x.Contains(key))
@@ -121,6 +122,7 @@ namespace BriefingRoom4DCS.Template
             ini.SetValue(section, $"{key}.Progression.IsAny", ProgressionDependentIsAny);
             ini.SetValueArray(section, $"{key}.Progression.Options", ProgressionOptions.ToArray());
             ini.SetValue(section, $"{key}.Progression.OverrideCondition", ProgressionOverrideCondition);
+            ini.SetValue(section, $"{key}.SecondaryObjective", IsSecondaryObjective);
             var i = 0;
             foreach (var subTask in SubTasks)
             {

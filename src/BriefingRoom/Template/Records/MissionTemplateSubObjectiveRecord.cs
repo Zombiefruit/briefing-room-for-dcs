@@ -39,9 +39,10 @@ namespace BriefingRoom4DCS.Template
         internal bool ProgressionDependentIsAny { get; init; }
         internal List<ObjectiveProgressionOption> ProgressionOptions { get; init; }
         internal string ProgressionOverrideCondition { get; init; }
+        internal bool IsSecondaryObjective { get; init; }
 
         public MissionTemplateSubTaskRecord() { }
-        public MissionTemplateSubTaskRecord(MissionTemplateSubTask objective)
+        public MissionTemplateSubTaskRecord(MissionTemplateSubTask objective, bool forceSecondaryObjective = false)
         {
             Options = objective.Options;
             Target = objective.Target;
@@ -55,6 +56,7 @@ namespace BriefingRoom4DCS.Template
             ProgressionDependentIsAny = objective.ProgressionDependentIsAny;
             ProgressionOptions = objective.ProgressionOptions;
             ProgressionOverrideCondition = objective.ProgressionOverrideCondition.Trim();
+            IsSecondaryObjective = forceSecondaryObjective || objective.IsSecondaryObjective;
         }
     }
 }

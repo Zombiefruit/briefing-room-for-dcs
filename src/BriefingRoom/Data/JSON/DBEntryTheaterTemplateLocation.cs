@@ -57,7 +57,7 @@ namespace BriefingRoom4DCS.Data
 
             foreach (var unitLocation in sortedLocations)
             {
-                if (unitLocation.DCSID != null)
+                if (unitLocation.DCSID != null && familyMap.Values.Any(units => units.Contains(unitLocation.DCSID)))
                 {
                     positionMap.Add(unitLocation);
                     units.Add(unitLocation.DCSID);

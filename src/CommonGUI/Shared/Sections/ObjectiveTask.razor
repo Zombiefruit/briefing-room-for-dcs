@@ -5,6 +5,8 @@
     CloneCallback="CloneCallback"
     DeleteCallback="DeleteCallback" />
 
+<CheckboxWrapped row @bind-Value="objective.IsSecondaryObjective" Label="SecondaryObjective" />
+
 <div class="form-group">
     <h6>@briefingRoom.Translate("Options")</h6>
     <CheckBoxList Data="Enum.GetValues(typeof(ObjectiveOption)).Cast<ObjectiveOption>()"

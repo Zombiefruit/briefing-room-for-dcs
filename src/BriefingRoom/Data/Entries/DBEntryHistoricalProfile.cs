@@ -32,6 +32,8 @@ namespace BriefingRoom4DCS.Data
 
         internal string[] SecondaryObjectives { get; private set; }
 
+        internal string[] TargetBehaviors { get; private set; }
+
         internal LanguageString Description { get; private set; }
 
         protected override bool OnLoad(string iniFilePath)
@@ -48,6 +50,7 @@ namespace BriefingRoom4DCS.Data
             Decade = ini.GetValue<Decade>("Profile", "Decade");
             PrimaryObjectives = Database.CheckIDs<DBEntryObjectivePreset>(ini.GetValueArray<string>("RecommendedObjectives", "Primary"));
             SecondaryObjectives = Database.CheckIDs<DBEntryObjectivePreset>(ini.GetValueArray<string>("RecommendedObjectives", "Secondary"));
+            TargetBehaviors = Database.CheckIDs<DBEntryObjectiveTargetBehavior>(ini.GetValueArray<string>("RecommendedTargetBehaviors", "Default"));
             Description = ini.GetLangStrings(Database.Language, "HistoricalProfile", ID, "ContextualNotes", "Description");
 
             if (PrimaryObjectives.Length == 0 && SecondaryObjectives.Length == 0)

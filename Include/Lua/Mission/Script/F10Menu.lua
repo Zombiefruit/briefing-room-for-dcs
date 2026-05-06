@@ -37,7 +37,8 @@ function briefingRoom.f10MenuCommands.missionStatus()
         objectiveProgress = " ("..tostring(targetsDone).."/"..tostring(o.unitsCount)..")"
       end
 
-      msnStatus = msnStatus.." "..o.task..objectiveProgress.."\n"
+      local objectiveType = o.isSecondary and "$LANG_SECONDARYOBJECTIVE$: " or "$LANG_PRIMARYOBJECTIVE$: "
+      msnStatus = msnStatus.." "..objectiveType..o.task..objectiveProgress.."\n"
     end
   end
 

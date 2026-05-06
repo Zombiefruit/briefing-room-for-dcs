@@ -11,16 +11,23 @@
 - Phase 2: Added `VictoryAny` progression option so a successful objective can complete the mission without requiring every objective.
 - Phase 2: Added runtime radio-message token interpolation for `{token}` values.
 - Phase 3: Added a selectable `RandomSetbacks` mission feature with first-pass radio-only setback events.
+- Phase 3: Wired the reinforcements random setback to push aircraft from the existing reserve activation queue.
+- Phase 3: Added generated random setback effects for target relocation, revised target counts, hidden SAM activation, and stalled friendly push state.
+- Phase 3: Added a near-target fallback so at least one random setback fires if players reach an active objective before the probability timer succeeds.
+- Phase 3: Added a persisted generator UI setting for Random Setbacks chance percentage.
+- Phase 3: Expanded random setbacks into a task-aware catalogue with multiple setback types for strike, air-control, escort, transport, recon, and ground-support tasks.
+- Phase 3: Added secondary-objective tagging and mission-end scoring that separates primary and secondary objective contribution.
+- Unit selection: Replaced invalid hardcoded theater-template units with coalition-valid equivalents and removed BTR-60 from Israeli operators.
 - Phase 5: Added an initial `HistoricalProfile` database entry type and a Desert Storm-era starter profile.
+- Phase 5: Applied matching historical profiles as weighted objective-preset pools during campaign mission generation.
+- Phase 5: Added Middle East historical profiles and target-behavior recommendations so historical context can influence ground/objective behavior.
 
 ## In Progress
 
-- Phase 3: Add generated event effects beyond radio messages.
-- Phase 5: Apply historical profiles during mission suggestion/default generation.
+- Phase 5: Continue expanding historical profile data and scenario-specific unit/task recommendations.
 
 ## Left To Do
 
-- Phase 3: Generate concrete setback effects such as target moved, reserve group activation, increased target count, hidden SAM activation, and friendly push stalled.
 - Phase 4: Target-site imagery in the HTML briefing.
-- Phase 5: Add more historical profiles and wire profile recommendations into objective/unit selection.
+- Phase 5: Add more historical profiles and scenario-specific advanced scripting hooks.
 - Phase 6: Natural-language mission generation agent.

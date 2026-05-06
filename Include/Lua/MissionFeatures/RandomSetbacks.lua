@@ -1,12 +1,23 @@
 briefingRoom.mission.missionFeatures.randomSetbacks = briefingRoom.mission.missionFeatures.randomSetbacks or {}
 briefingRoom.mission.missionFeatures.randomSetbacks.events = briefingRoom.mission.missionFeatures.randomSetbacks.events or {}
+briefingRoom.mission.missionFeatures.randomSetbacks.chance = briefingRoom.mission.missionFeatures.randomSetbacks.chance or 100
 briefingRoom.mission.missionFeatures.randomSetbacks.intervalMin = briefingRoom.mission.missionFeatures.randomSetbacks.intervalMin or 180
 briefingRoom.mission.missionFeatures.randomSetbacks.intervalMax = briefingRoom.mission.missionFeatures.randomSetbacks.intervalMax or 300
+briefingRoom.mission.missionFeatures.randomSetbacks.fallbackDistance = briefingRoom.mission.missionFeatures.randomSetbacks.fallbackDistance or 25000
+briefingRoom.mission.missionFeatures.randomSetbacks.fallbackCheckInterval = briefingRoom.mission.missionFeatures.randomSetbacks.fallbackCheckInterval or 15
 
 function briefingRoom.mission.missionFeatures.randomSetbacks.getNextCheckTime(time)
   return time + math.random(
     briefingRoom.mission.missionFeatures.randomSetbacks.intervalMin,
     briefingRoom.mission.missionFeatures.randomSetbacks.intervalMax)
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.hasAnyEventFired()
+  for _,event in pairs(briefingRoom.mission.missionFeatures.randomSetbacks.events) do
+    if event.fired then return true end
+  end
+
+  return false
 end
 
 function briefingRoom.mission.missionFeatures.randomSetbacks.activateGroup(groupName)
@@ -18,6 +29,112 @@ function briefingRoom.mission.missionFeatures.randomSetbacks.activateGroup(group
   else
     briefingRoom.debugPrint("Random setback failed to activate group " .. groupName)
   end
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.taskTypeMatches(taskTypes, taskType)
+  if taskTypes == nil then return true end
+  if taskType == nil then return false end
+
+  for _,candidateTaskType in pairs(taskTypes) do
+    if candidateTaskType == taskType then return true end
+  end
+
+  return false
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesObjective(event, objective)
+  if event == nil or objective == nil then return false end
+  return briefingRoom.mission.missionFeatures.randomSetbacks.taskTypeMatches(event.taskTypes, objective.taskType)
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesActiveObjective(event)
+  return briefingRoom.mission.missionFeatures.randomSetbacks.getActiveObjective(function(index, objective)
+    return briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesObjective(event, objective)
+  end) ~= nil
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.getActiveObjective(predicate)
+  local candidates = {}
+  for index,objective in pairs(briefingRoom.mission.objectives) do
+    if objective ~= nil and
+      not objective.complete and
+      not objective.progressionHidden and
+      (predicate == nil or predicate(index, objective)) then
+      table.insert(candidates, { index = index, objective = objective })
+    end
+  end
+
+  if table.count(candidates) == 0 then return nil end
+  return candidates[math.random(1, table.count(candidates))]
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.refreshObjectiveWaypointCommand(index, objective)
+  if objective == nil or objective.waypoint == nil or objective.waypointRadioCommandIndex == nil then return end
+  if briefingRoom.f10Menu.objectives[index] == nil then return end
+
+  local idx = objective.waypointRadioCommandIndex
+  local command = objective.f10Commands[idx]
+  if command == nil or command.commandPath == nil then return end
+
+  local cooMessage = dcsExtensions.vec2ToStringCoordinates(objective.waypoint)
+  missionCommands.removeItemForCoalition(briefingRoom.playerCoalition, command.commandPath)
+  command.commandPath = missionCommands.addCommandForCoalition(
+    briefingRoom.playerCoalition,
+    "$LANG_WAYPOINTCOORDINATES$:\n"..cooMessage,
+    briefingRoom.f10Menu.objectives[index],
+    briefingRoom.f10MenuCommands.getWaypointCoordinates,
+    index)
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event, minDistance, maxDistance)
+  local candidate = briefingRoom.mission.missionFeatures.randomSetbacks.getActiveObjective(function(index, objective)
+    return objective.waypoint ~= nil and briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesObjective(event, objective)
+  end)
+  if candidate == nil then return end
+
+  minDistance = minDistance or 5000
+  maxDistance = maxDistance or 15000
+  local objective = candidate.objective
+  local angle = math.random() * math.pi * 2
+  local distance = math.random(minDistance, maxDistance)
+  objective.waypoint = {
+    x = objective.waypoint.x + math.cos(angle) * distance,
+    y = objective.waypoint.y + math.sin(angle) * distance
+  }
+  briefingRoom.mission.state.random_setback_relocated_objective = objective.name
+
+  briefingRoom.mission.missionFeatures.randomSetbacks.refreshObjectiveWaypointCommand(candidate.index, objective)
+
+  if briefingRoom.mission.MapMarkers then
+    trigger.action.textToAll(
+      briefingRoom.playerCoalition,
+      candidate.index * 100 + 50,
+      dcsExtensions.toVec3(objective.waypoint),
+      {0, 0, 0, .53},
+      {1, 1, 1, .53},
+      15,
+      true,
+      objective.name)
+  end
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.increaseTargetCount(event, minAdditional, maxAdditional)
+  local candidate = briefingRoom.mission.missionFeatures.randomSetbacks.getActiveObjective(function(index, objective)
+    return objective.unitsCount ~= nil and objective.unitsCount > 0 and objective.hideTargetCount ~= true and briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesObjective(event, objective)
+  end)
+  if candidate == nil then return end
+
+  minAdditional = minAdditional or 1
+  maxAdditional = maxAdditional or math.max(1, candidate.objective.unitsCount)
+  local additionalTargets = math.random(minAdditional, maxAdditional)
+  candidate.objective.unitsCount = candidate.objective.unitsCount + additionalTargets
+  briefingRoom.mission.state.random_setback_extra_targets = additionalTargets
+  briefingRoom.mission.state.random_setback_extra_targets_objective = candidate.objective.name
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.stallFriendlyPush()
+  briefingRoom.mission.state.random_setback_friendly_push_stalled = true
+  trigger.action.setUserFlag("BR_RANDOMSETBACK_FRIENDLY_PUSH_STALLED", true)
 end
 
 function briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(event)
@@ -48,23 +165,64 @@ function briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(event)
   end
 end
 
+function briefingRoom.mission.missionFeatures.randomSetbacks.fireRandomUnfiredEvent(ignoreChance)
+  local candidates = {}
+  for _,event in pairs(briefingRoom.mission.missionFeatures.randomSetbacks.events) do
+    if not event.fired and briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesActiveObjective(event) then
+      local chance = math.floor(((event.chance or 100) * briefingRoom.mission.missionFeatures.randomSetbacks.chance) / 100)
+      if ignoreChance or math.random(1, 100) <= chance then
+        table.insert(candidates, event)
+      end
+    end
+  end
+
+  if table.count(candidates) == 0 then return false end
+
+  briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(candidates[math.random(1, table.count(candidates))])
+  return true
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.isPlayerNearActiveObjective()
+  local players = dcsExtensions.getAllPlayers()
+  if table.count(players) == 0 then return false end
+
+  for _,objective in pairs(briefingRoom.mission.objectives) do
+    if objective ~= nil and
+      objective.waypoint ~= nil and
+      not objective.complete and
+      not objective.progressionHidden then
+      for _,player in pairs(players) do
+        if dcsExtensions.getDistance(dcsExtensions.toVec2(player:getPoint()), objective.waypoint) <= briefingRoom.mission.missionFeatures.randomSetbacks.fallbackDistance then
+          return true
+        end
+      end
+    end
+  end
+
+  return false
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.fallbackUpdate(args, time)
+  if briefingRoom.mission.complete then return nil end
+  if briefingRoom.mission.hasStarted and
+    not briefingRoom.mission.missionFeatures.randomSetbacks.hasAnyEventFired() and
+    briefingRoom.mission.missionFeatures.randomSetbacks.isPlayerNearActiveObjective() then
+    if math.random(1, 100) <= briefingRoom.mission.missionFeatures.randomSetbacks.chance then
+      briefingRoom.mission.missionFeatures.randomSetbacks.fireRandomUnfiredEvent(true)
+    end
+    return nil
+  end
+
+  return time + briefingRoom.mission.missionFeatures.randomSetbacks.fallbackCheckInterval
+end
+
 function briefingRoom.mission.missionFeatures.randomSetbacks.update(args, time)
   if briefingRoom.mission.complete then return nil end
   if not briefingRoom.mission.hasStarted then
     return briefingRoom.mission.missionFeatures.randomSetbacks.getNextCheckTime(time)
   end
 
-  for _,event in pairs(briefingRoom.mission.missionFeatures.randomSetbacks.events) do
-    if not event.fired then
-      local chance = event.chance or 100
-      if math.random(1, 100) <= chance then
-        briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(event)
-        if event.fireOnlyOnePerCheck ~= false then
-          return briefingRoom.mission.missionFeatures.randomSetbacks.getNextCheckTime(time)
-        end
-      end
-    end
-  end
+  briefingRoom.mission.missionFeatures.randomSetbacks.fireRandomUnfiredEvent(false)
 
   return briefingRoom.mission.missionFeatures.randomSetbacks.getNextCheckTime(time)
 end
@@ -73,4 +231,9 @@ timer.scheduleFunction(
   briefingRoom.mission.missionFeatures.randomSetbacks.update,
   {},
   timer.getTime() + briefingRoom.mission.missionFeatures.randomSetbacks.intervalMin)
+
+timer.scheduleFunction(
+  briefingRoom.mission.missionFeatures.randomSetbacks.fallbackUpdate,
+  {},
+  timer.getTime() + briefingRoom.mission.missionFeatures.randomSetbacks.fallbackCheckInterval)
 

@@ -167,6 +167,7 @@ namespace BriefingRoom4DCS.Generator
                 FlightPlanTheaterStartingAirbase = campaignTemplate.FlightPlanTheaterStartingAirbase,
 
                 MissionFeatures = campaignTemplate.MissionFeatures.ToList(),
+                RandomSetbackChance = campaignTemplate.RandomSetbackChance,
 
                 Mods = campaignTemplate.Mods.ToList(),
 
@@ -237,15 +238,27 @@ namespace BriefingRoom4DCS.Generator
             }
 
 
+            var historicalProfile = HistoricalProfileSelector.GetMatchingProfile(
+                database,
+                template.ContextSituation,
+                template.ContextDecade);
+            var missionObjectivePool = HistoricalProfileSelector.GetObjectivePresetPool(
+                database,
+                template.ContextSituation,
+                template.ContextDecade,
+                campaignTemplate.MissionsObjectives);
             int objectiveCount = GetObjectiveCountForMission(campaignTemplate.MissionsObjectiveCount);
             var i = 0;
             do
             {
-                var obj = new MissionTemplateObjective(database, Toolbox.RandomFrom(campaignTemplate.MissionsObjectives), campaignTemplate.MissionTargetCount);
+                var obj = new MissionTemplateObjective(database, Toolbox.RandomFrom(missionObjectivePool), campaignTemplate.MissionTargetCount);
+                HistoricalProfileSelector.ApplyRecommendations(database, historicalProfile, obj);
                 i++;
                 while (i < Toolbox.RandomInt(i, Math.Min(i + 5, objectiveCount)))
                 {
-                    obj.SubTasks.Add(new MissionTemplateSubTask(database, Toolbox.RandomFrom(campaignTemplate.MissionsObjectives), campaignTemplate.MissionTargetCount));
+                    var subTask = new MissionTemplateSubTask(database, Toolbox.RandomFrom(missionObjectivePool), campaignTemplate.MissionTargetCount);
+                    HistoricalProfileSelector.ApplyRecommendations(database, historicalProfile, subTask);
+                    obj.SubTasks.Add(subTask);
                     i++;
                 }
                 template.Objectives.Add(obj);

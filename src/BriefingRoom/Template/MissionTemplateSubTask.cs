@@ -50,6 +50,7 @@ namespace BriefingRoom4DCS.Template
         public List<ObjectiveProgressionOption> ProgressionOptions { get { return ProgressionOptions_; } set { ProgressionOptions_ = value.Distinct().ToList(); } }
         private List<ObjectiveProgressionOption> ProgressionOptions_;
         public string ProgressionOverrideCondition { get; set; }
+        public bool IsSecondaryObjective { get; set; }
 
         public MissionTemplateSubTask(IDatabase database): base(database)
         {
@@ -65,6 +66,7 @@ namespace BriefingRoom4DCS.Template
             ProgressionDependentIsAny = false;
             ProgressionOptions = new List<ObjectiveProgressionOption>();
             ProgressionOverrideCondition = "";
+            IsSecondaryObjective = false;
         }
 
         public MissionTemplateSubTask(IDatabase database, string presetID, Amount targetCount): base(database)
@@ -97,6 +99,7 @@ namespace BriefingRoom4DCS.Template
             ProgressionDependentIsAny = false;
             ProgressionOptions = new List<ObjectiveProgressionOption>();
             ProgressionOverrideCondition = "";
+            IsSecondaryObjective = false;
         }
 
         public MissionTemplateSubTask(IDatabase database, string target, string targetBehavior, string task, Amount targetCount = Amount.Average, params ObjectiveOption[] options): base(database)
@@ -109,6 +112,7 @@ namespace BriefingRoom4DCS.Template
             TransportDistanceMin = 0;
             TransportDistanceMax = 0;
             Preset = "Custom";
+            IsSecondaryObjective = false;
         }
 
         internal MissionTemplateSubTask(IDatabase database, INIFile ini, string section, string key): base(database)
@@ -130,6 +134,7 @@ namespace BriefingRoom4DCS.Template
             ProgressionDependentIsAny = ini.GetValue<bool>(section, $"{key}.Progression.IsAny");
             ProgressionOptions = ini.GetValueArray<ObjectiveProgressionOption>(section, $"{key}.Progression.Options").ToList();
             ProgressionOverrideCondition = ini.GetValue<string>(section, $"{key}.Progression.OverrideCondition");
+            IsSecondaryObjective = ini.GetValue<bool>(section, $"{key}.SecondaryObjective", false);
         }
 
         internal void SaveToFile(INIFile ini, string section, string key)
@@ -146,6 +151,7 @@ namespace BriefingRoom4DCS.Template
             ini.SetValue(section, $"{key}.Progression.IsAny", ProgressionDependentIsAny);
             ini.SetValueArray(section, $"{key}.Progression.Options", ProgressionOptions.ToArray());
             ini.SetValue(section, $"{key}.Progression.OverrideCondition", ProgressionOverrideCondition);
+            ini.SetValue(section, $"{key}.SecondaryObjective", IsSecondaryObjective);
         }
         
         private void setPresetValues(string value)

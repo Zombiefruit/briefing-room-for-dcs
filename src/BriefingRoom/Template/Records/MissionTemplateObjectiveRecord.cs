@@ -47,7 +47,8 @@ namespace BriefingRoom4DCS.Template
             ProgressionDependentIsAny = objective.ProgressionDependentIsAny;
             ProgressionOptions = objective.ProgressionOptions;
             ProgressionOverrideCondition = objective.ProgressionOverrideCondition.Trim();
-            SubTasks = objective.SubTasks.Select(x => new MissionTemplateSubTaskRecord(x)).ToList();
+            IsSecondaryObjective = objective.IsSecondaryObjective;
+            SubTasks = objective.SubTasks.Select(x => new MissionTemplateSubTaskRecord(x, forceSecondaryObjective: true)).ToList();
         }
 
         private static string SelectPreset(IDatabase database, string preset)
