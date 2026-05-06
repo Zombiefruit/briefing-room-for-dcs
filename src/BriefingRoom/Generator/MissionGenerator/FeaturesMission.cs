@@ -101,7 +101,36 @@ namespace BriefingRoom4DCS.Generator.Mission
             Dictionary<string, object> extraSettings = new();
             GroupInfo? groupInfo = AddMissionFeature(briefingRoom, featureDB, ref mission, spawnPoint, coordinates2, ref extraSettings, missionLevelFeature: true);
 
+            if (featureID == "RandomSetbacks")
+                mission.AppendValue("ScriptMissionFeatures", BuildRandomSetbackEventsLua());
+
             AddBriefingRemarkFromFeature(featureDB, ref mission, false, groupInfo, extraSettings);
+        }
+
+        private static string BuildRandomSetbackEventsLua()
+        {
+            return @"
+briefingRoom.mission.missionFeatures.randomSetbacks.events = {
+  {
+    id = ""intel_update"",
+    chance = 30,
+    radioMessage = ""$LANG_RANDOMSETBACKINTELUPDATE$"",
+    radioSound = ""RadioHQNewObjective"",
+  },
+  {
+    id = ""reinforcements_inbound"",
+    chance = 25,
+    radioMessage = ""$LANG_RANDOMSETBACKREINFORCEMENTS$"",
+    radioSound = ""RadioHQCAPSupport"",
+  },
+  {
+    id = ""sam_active"",
+    chance = 20,
+    radioMessage = ""$LANG_RANDOMSETBACKSAMACTIVE$"",
+    radioSound = ""RadioHQNewObjective"",
+  },
+}
+";
         }
 
         private static void ForEachAirbase(IBriefingRoom briefingRoom, ref DCSMission mission, string featureID, DBEntryFeatureMission featureDB, Coalition coalition)

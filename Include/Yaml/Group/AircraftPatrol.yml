@@ -32,12 +32,7 @@ waypoints:
       - id: Option
         parameters:
           wrapped: true
-          value: 5
-          name: 1
-      - id: Option
-        parameters:
-          wrapped: true
-          value: 3
+          value: 2
           name: 1
       - id: Orbit
         auto: false

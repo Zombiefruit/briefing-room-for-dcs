@@ -82,6 +82,7 @@ namespace BriefingRoom4DCS.Data
             PrepLoadEntries<DBEntryTheater>("LoadEntries", "Theaters");
             PrepLoadEntries<DBEntryAirbase>("LoadJSONEntries", "TheatersAirbases");
             PrepLoadEntries<DBEntrySituation>("LoadJSONFolderEntries", "Situations");
+            LoadEntries<DBEntryHistoricalProfile>("HistoricalProfiles");
             PrepLoadEntries<DBEntryDCSMod>("LoadEntries", "DCSMods");
             LoadJSONEntries<DBEntryWeaponByDecade>("WeaponsByDate");
             LoadJSONEntries<DBEntryWeaponByDecade>("WeaponsByDate_custom");

@@ -731,13 +731,16 @@ namespace BriefingRoom4DCS.Generator.UnitMaker
             var LiveryId = extraSettings.GetValueOrDefault("Livery", "default").ToString();
             if (LiveryId != "default")
                 return;
-            var options = unitDB.Liveries.GetValueOrDefault(country, new List<Tuple<string, string>> { Tuple.Create("default", "default") });
-            if ((country == Country.CombinedJointTaskForcesBlue || country == Country.CombinedJointTaskForcesRed) && options.Count == 1)
+            var defaultOptions = new List<Tuple<string, string>> { Tuple.Create("default", "default") };
+            var options = unitDB.Liveries.GetValueOrDefault(country, defaultOptions);
+            if (options.Count == 0 || (options.Count == 1 && options[0].Item1 == "default"))
             {
+                var coalitionOptions = new List<Tuple<string, string>>();
                 foreach (var coalitionCountry in mission.CoalitionsCountries[(int)coalition])
                 {
-                    options.AddRange(unitDB.Liveries.GetValueOrDefault(coalitionCountry, new List<Tuple<string, string>> { }));
+                    coalitionOptions.AddRange(unitDB.Liveries.GetValueOrDefault(coalitionCountry, new List<Tuple<string, string>> { }));
                 }
+                options = coalitionOptions.Count > 0 ? coalitionOptions : defaultOptions;
             }
             if (DBEntryTheater.DESERT_MAPS.Contains(mission.TheaterID))
             {

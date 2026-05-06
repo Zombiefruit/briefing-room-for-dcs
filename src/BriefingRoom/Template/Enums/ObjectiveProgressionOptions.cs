@@ -25,5 +25,6 @@ namespace BriefingRoom4DCS.Template
     {
         PreProgressionSpottable,
         ProgressionHiddenBrief,
+        VictoryAny,
     }
 }

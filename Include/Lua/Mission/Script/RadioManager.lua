@@ -4,6 +4,7 @@
 briefingRoom.radioManager = { } -- Main radio manager table
 briefingRoom.radioManager.ANSWER_DELAY = { 4, 6 } -- Min/max time to get a answer to a radio message, in seconds
 briefingRoom.radioManager.enableAudioMessages = $ENABLEAUDIORADIOMESSAGES$ -- Should audio radio messages be played?
+briefingRoom.radioManager.tokens = {}
 
 function briefingRoom.radioManager.getAnswerDelay()
   return math.randomFloat(briefingRoom.radioManager.ANSWER_DELAY[1], briefingRoom.radioManager.ANSWER_DELAY[2])
@@ -15,6 +16,42 @@ function briefingRoom.radioManager.getReadingTime(message)
   messsage = tostring(message)
 
   return math.max(5.0, #message / 8.7) -- 10.7 letters per second, minimum length 3.0 seconds
+end
+
+function briefingRoom.radioManager.setToken(token, value)
+  if token == nil then return end
+  briefingRoom.radioManager.tokens[tostring(token)] = value
+end
+
+function briefingRoom.radioManager.getToken(token)
+  if token == nil then return nil end
+  local tokenName = tostring(token)
+
+  if briefingRoom.radioManager.tokens[tokenName] ~= nil then
+    return briefingRoom.radioManager.tokens[tokenName]
+  end
+
+  if briefingRoom.mission ~= nil and briefingRoom.mission.state ~= nil then
+    return briefingRoom.mission.state[tokenName]
+  end
+
+  return nil
+end
+
+function briefingRoom.radioManager.interpolate(message, tokens)
+  if message == nil then return nil end
+  local tokenSource = tokens or {}
+
+  return tostring(message):gsub("{([%w_]+)}", function(token)
+    local value = tokenSource[token]
+    if value == nil then
+      value = briefingRoom.radioManager.getToken(token)
+    end
+    if value == nil then
+      return "{" .. token .. "}"
+    end
+    return tostring(value)
+  end)
 end
 
 function briefingRoom.radioManager.play(message, oggFile, delay, functionToRun, functionParameters)
@@ -30,7 +67,7 @@ end
 
 function briefingRoom.radioManager.doRadioMessage(args, time)
   if args.message ~= nil then -- a message was provided, print it
-    args.message = tostring(args.message)
+    args.message = briefingRoom.radioManager.interpolate(args.message, args.tokens)
     local duration = briefingRoom.radioManager.getReadingTime(args.message)
     trigger.action.outTextForCoalition(briefingRoom.playerCoalition, args.message, duration, false)
   end

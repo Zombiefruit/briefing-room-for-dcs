@@ -10,6 +10,57 @@ briefingRoom.mission.autoEnd = $ENDMISSIONAUTOMATICALLY$
 briefingRoom.mission.commandEnd = $ENDMISSIONONCOMMAND$
 briefingRoom.mission.MapMarkers = $SHOWMAPMARKERS$
 briefingRoom.mission.objectiveDropDistanceMeters = $DROPOFFDISTANCEMETERS$
+briefingRoom.mission.objectiveFollowUps = {}
+briefingRoom.mission.state = {}
+
+function briefingRoom.mission.coreFunctions.runObjectiveFollowUp(args, time)
+  if args == nil or args.followUp == nil then return nil end
+  local followUp = args.followUp
+
+  if followUp.radioMessage ~= nil then
+    briefingRoom.radioManager.play(followUp.radioMessage, followUp.radioSound or "Radio0", followUp.radioDelay or 0, nil, nil)
+  end
+
+  if followUp.activateGroupName ~= nil then
+    local group = Group.getByName(followUp.activateGroupName)
+    if group ~= nil then
+      group:activate()
+      briefingRoom.debugPrint("Activated follow-up group " .. followUp.activateGroupName)
+    else
+      briefingRoom.debugPrint("Failed to activate follow-up group " .. followUp.activateGroupName)
+    end
+  end
+
+  if followUp.revealObjectiveIndex ~= nil then
+    local objectiveIndex = followUp.revealObjectiveIndex
+    local objective = briefingRoom.mission.objectives[objectiveIndex]
+    if objective ~= nil and objective.progressionHiddenBrief then
+      objective.progressionHiddenBrief = false
+      briefingRoom.f10MenuCommands.activateObjective(objectiveIndex)
+    end
+  end
+
+  return nil
+end
+
+function briefingRoom.mission.coreFunctions.scheduleObjectiveFollowUps(index, failed)
+  local followUps = briefingRoom.mission.objectiveFollowUps[index]
+  if followUps == nil then return end
+
+  for k,followUp in pairs(followUps) do
+    if not followUp.fired and (followUp.failed == nil or followUp.failed == failed) then
+      followUp.fired = true
+      local delay = followUp.delay
+      if delay == nil then
+        delay = math.random(followUp.delayMin or 60, followUp.delayMax or 180)
+      end
+      timer.scheduleFunction(
+        briefingRoom.mission.coreFunctions.runObjectiveFollowUp,
+        { objectiveIndex = index, followUp = followUp },
+        timer.getTime() + delay)
+    end
+  end
+end
 
 -- Marks objective with index index as complete, and completes the mission itself if all objectives are complete
 function briefingRoom.mission.coreFunctions.completeObjective(index, failed)
@@ -22,6 +73,9 @@ function briefingRoom.mission.coreFunctions.completeObjective(index, failed)
   briefingRoom.debugPrint("Objective "..objName.." marked as "..(failed and "failed" or"complete"))
   briefingRoom.mission.objectives[index].complete = true
   briefingRoom.mission.objectives[index].failed = failed
+  briefingRoom.mission.state.last_completed_objective = objName
+  briefingRoom.mission.state.last_completed_objective_index = index
+  briefingRoom.mission.coreFunctions.scheduleObjectiveFollowUps(index, failed)
   briefingRoom.aircraftActivator.pushFromReserveQueue() -- activate next batch of aircraft (so more CAP will pop up)
   for k,objective in pairs(briefingRoom.mission.objectives) do
     if objective ~= nil and objective.progressionHidden and briefingRoom.mission.coreFunctions.assesCondition(objective.progressionCondition) then
@@ -60,12 +114,16 @@ function briefingRoom.mission.coreFunctions.completeObjective(index, failed)
 
   -- Add a little delay before playing the "mission/objective complete" sounds to make sure all "target destroyed", "target photographed", etc. sounds are done playing
   local completeCount = 0
+  local victoryAnyComplete = false
   for k,v in pairs(briefingRoom.mission.objectives) do
     if v.complete then
       completeCount = completeCount + 1
     end
+    if v.complete and not v.failed and v.victoryAny then
+      victoryAnyComplete = true
+    end
   end
-  local missionOver = completeCount >= table.count(briefingRoom.mission.objectives)
+  local missionOver = victoryAnyComplete or completeCount >= table.count(briefingRoom.mission.objectives)
   -- Debug missions called complete early
   if briefingRoom.printDebugMessages then
     briefingRoom.debugPrint("Objective Completion state: "..tostring(completeCount).."/"..tostring(table.count(briefingRoom.mission.objectives)).."=".. tostring(missionOver))

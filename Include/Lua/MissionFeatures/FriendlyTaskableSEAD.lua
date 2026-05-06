@@ -69,7 +69,7 @@ function briefingRoom.mission.missionFeatures.friendlyTaskableSEAD.launchBombing
                             params =
                             {
                               value = 2,
-                              name = 13,
+                              name = 0,
                             },
                           },
                         },
@@ -86,7 +86,7 @@ function briefingRoom.mission.missionFeatures.friendlyTaskableSEAD.launchBombing
                             params =
                             {
                               value = 2,
-                              name = 1,
+                              name = 13,
                             },
                           },
                         },
@@ -96,6 +96,23 @@ function briefingRoom.mission.missionFeatures.friendlyTaskableSEAD.launchBombing
                         auto = false,
                         id = "WrappedAction",
                         number = 3,
+                        params = {
+                          action =
+                          {
+                            id = "Option",
+                            params =
+                            {
+                              value = 2,
+                              name = 1,
+                            },
+                          },
+                        },
+                      },
+                      [4] = {
+                        enabled = true,
+                        auto = false,
+                        id = "WrappedAction",
+                        number = 4,
                         params = {
                           action =
                           {

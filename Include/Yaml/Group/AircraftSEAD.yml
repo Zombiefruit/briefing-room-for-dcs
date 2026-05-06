@@ -18,6 +18,11 @@ waypoints:
         parameters:
           wrapped: true
           value: 2
+          name: 0
+      - id: Option
+        parameters:
+          wrapped: true
+          value: 2
           name: 1
       - id: Option
         parameters:
