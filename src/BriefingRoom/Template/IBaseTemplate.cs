@@ -45,6 +45,8 @@ namespace BriefingRoom4DCS.Template
         public string FlightPlanTheaterDestinationAirbase { get; set; }
         public List<string> MissionFeatures { get; set; }
         public int RandomSetbackChance { get; set; }
+        public int ReactiveScriptingIntensity { get; set; }
+        public int StoryBeatDensity { get; set; }
         public List<string> Mods { get; set; }
         public FogOfWar OptionsFogOfWar { get; set; }
         public List<string> OptionsMission { get; set; }

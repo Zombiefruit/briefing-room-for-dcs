@@ -34,6 +34,14 @@ namespace BriefingRoom4DCS.Data
 
         internal string[] TargetBehaviors { get; private set; }
 
+        internal string[] MissionFeatures { get; private set; }
+
+        internal string[] ReactiveScripts { get; private set; }
+
+        internal string[] StoryBeatFamilies { get; private set; }
+
+        internal string[] UnitBehaviors { get; private set; }
+
         internal LanguageString Description { get; private set; }
 
         protected override bool OnLoad(string iniFilePath)
@@ -51,6 +59,10 @@ namespace BriefingRoom4DCS.Data
             PrimaryObjectives = Database.CheckIDs<DBEntryObjectivePreset>(ini.GetValueArray<string>("RecommendedObjectives", "Primary"));
             SecondaryObjectives = Database.CheckIDs<DBEntryObjectivePreset>(ini.GetValueArray<string>("RecommendedObjectives", "Secondary"));
             TargetBehaviors = Database.CheckIDs<DBEntryObjectiveTargetBehavior>(ini.GetValueArray<string>("RecommendedTargetBehaviors", "Default"));
+            MissionFeatures = Database.CheckIDs<DBEntryFeatureMission>(ini.GetValueArray<string>("RecommendedMissionFeatures", "Default"));
+            ReactiveScripts = ini.GetValueArray<string>("AdvancedScripting", "ReactiveScripts");
+            StoryBeatFamilies = ini.GetValueArray<string>("AdvancedScripting", "StoryBeatFamilies");
+            UnitBehaviors = ini.GetValueArray<string>("AdvancedScripting", "UnitBehaviors");
             Description = ini.GetLangStrings(Database.Language, "HistoricalProfile", ID, "ContextualNotes", "Description");
 
             if (PrimaryObjectives.Length == 0 && SecondaryObjectives.Length == 0)

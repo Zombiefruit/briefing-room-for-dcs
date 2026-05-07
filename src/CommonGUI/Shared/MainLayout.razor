@@ -14,6 +14,9 @@
 
         <div class="main">
             <div class="top-row px-4">
+                <div class="execution-plan-build-badge" title="@briefingRoom.Translate("ExecutionPlanBuildBadgeDescription")">
+                    @briefingRoom.Translate("ExecutionPlanBuildBadge")
+                </div>
                 @if (!BriefingRoom.RUNNING_IN_DOCKER)
                 {
                      <div class="form-group language-selector @((saveState.HasValue ? (saveState.Value ? "save-path-success" : "save-path-error") : ""))">

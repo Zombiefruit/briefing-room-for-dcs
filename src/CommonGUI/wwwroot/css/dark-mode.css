@@ -75,6 +75,36 @@ html[data-bs-theme="dark"] .custom-warning a {
     color: #0378ff;
 }
 
+html[data-bs-theme="dark"] .mission-dynamics {
+    background-color: #071725;
+    border-color: #284663;
+}
+
+html[data-bs-theme="dark"] .mission-dynamics-header p,
+html[data-bs-theme="dark"] .mission-dynamics-note,
+html[data-bs-theme="dark"] .mission-dynamics-item small {
+    color: #b9c7d8;
+}
+
+html[data-bs-theme="dark"] .mission-dynamics-badge {
+    border-color: #3d668e;
+    color: #9fccff;
+}
+
+html[data-bs-theme="dark"] .mission-dynamics-item {
+    border-color: #284663;
+}
+
+html[data-bs-theme="dark"] .mission-dynamics-item.is-enabled {
+    background-color: #0d2a45;
+    border-color: #4b91d8;
+}
+
+html[data-bs-theme="dark"] .mission-dynamics-item span:not(.mission-dynamics-icon),
+html[data-bs-theme="dark"] .mission-dynamics-icon {
+    color: #9fccff;
+}
+
 
 html[data-bs-theme="dark"] .inputEnum select:disabled,
 html[data-bs-theme="dark"] .checkbox-wrapper>input:disabled+span

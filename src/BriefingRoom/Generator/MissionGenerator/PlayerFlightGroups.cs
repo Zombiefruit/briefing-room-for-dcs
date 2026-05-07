@@ -309,7 +309,7 @@ namespace BriefingRoom4DCS.Generator.Mission
             var objs = objectives;
             if (package != null)
                 objs = objs.Where((x, i) => package.ObjectiveIndexes.Contains(i)).ToList();
-            var task = objectives.Select(x => new List<DCSTask> { AssignTask(x) }.Concat(x.SubTasks.Select(y => AssignTask(y)).ToList())).SelectMany(x => x).ToList().GroupBy(x => x).MaxBy(g => g.Count()).ToList().First();
+            var task = objs.Select(x => new List<DCSTask> { AssignTask(x) }.Concat(x.SubTasks.Select(y => AssignTask(y)).ToList())).SelectMany(x => x).ToList().GroupBy(x => x).MaxBy(g => g.Count()).ToList().First();
             extraSettings.AddIfKeyUnused("DCSTask", task);
             return task;
         }
@@ -324,8 +324,10 @@ namespace BriefingRoom4DCS.Generator.Mission
                 return DCSTask.AntishipStrike;
             if (objective.Target.StartsWith("Helicopter") || objective.Target.StartsWith("Plane"))
                 return DCSTask.CAP;
-            if (objective.Target.StartsWith("Air"))
+            if (objective.Target.StartsWith("Air") || objective.Task.StartsWith("DestroyTrackingRadars"))
                 return DCSTask.SEAD;
+            if (objective.Target.StartsWith("Structure"))
+                return DCSTask.PinpointStrike;
             return DCSTask.CAS;
         }
     }

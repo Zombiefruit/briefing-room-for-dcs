@@ -1,3 +1,5 @@
+briefingRoom.mission = briefingRoom.mission or {}
+briefingRoom.mission.missionFeatures = briefingRoom.mission.missionFeatures or {}
 briefingRoom.mission.missionFeatures.randomSetbacks = briefingRoom.mission.missionFeatures.randomSetbacks or {}
 briefingRoom.mission.missionFeatures.randomSetbacks.events = briefingRoom.mission.missionFeatures.randomSetbacks.events or {}
 briefingRoom.mission.missionFeatures.randomSetbacks.chance = briefingRoom.mission.missionFeatures.randomSetbacks.chance or 100
@@ -5,6 +7,8 @@ briefingRoom.mission.missionFeatures.randomSetbacks.intervalMin = briefingRoom.m
 briefingRoom.mission.missionFeatures.randomSetbacks.intervalMax = briefingRoom.mission.missionFeatures.randomSetbacks.intervalMax or 300
 briefingRoom.mission.missionFeatures.randomSetbacks.fallbackDistance = briefingRoom.mission.missionFeatures.randomSetbacks.fallbackDistance or 25000
 briefingRoom.mission.missionFeatures.randomSetbacks.fallbackCheckInterval = briefingRoom.mission.missionFeatures.randomSetbacks.fallbackCheckInterval or 15
+briefingRoom.mission.missionFeatures.randomSetbacks.foreshadowChance = briefingRoom.mission.missionFeatures.randomSetbacks.foreshadowChance or 65
+briefingRoom.mission.missionFeatures.randomSetbacks.antiForeshadowChance = briefingRoom.mission.missionFeatures.randomSetbacks.antiForeshadowChance or 35
 
 function briefingRoom.mission.missionFeatures.randomSetbacks.getNextCheckTime(time)
   return time + math.random(
@@ -51,6 +55,37 @@ function briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesActiveO
   return briefingRoom.mission.missionFeatures.randomSetbacks.getActiveObjective(function(index, objective)
     return briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesObjective(event, objective)
   end) ~= nil
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.getCandidateEvents()
+  local candidates = {}
+  for _,event in pairs(briefingRoom.mission.missionFeatures.randomSetbacks.events) do
+    if not event.fired and briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesActiveObjective(event) then
+      table.insert(candidates, event)
+    end
+  end
+
+  return candidates
+end
+
+function briefingRoom.mission.missionFeatures.randomSetbacks.playForeshadowing(delay)
+  if briefingRoom.mission.missionFeatures.randomSetbacks.foreshadowed then return end
+  briefingRoom.mission.missionFeatures.randomSetbacks.foreshadowed = true
+
+  local candidates = briefingRoom.mission.missionFeatures.randomSetbacks.getCandidateEvents()
+  if table.count(candidates) == 0 then return end
+
+  local message = nil
+  local event = candidates[math.random(1, table.count(candidates))]
+  if math.random(1, 100) <= briefingRoom.mission.missionFeatures.randomSetbacks.foreshadowChance then
+    message = event.foreshadowMessage or "$LANG_RANDOMSETBACKFORESHADOWGENERIC$"
+  elseif math.random(1, 100) <= briefingRoom.mission.missionFeatures.randomSetbacks.antiForeshadowChance then
+    message = event.antiForeshadowMessage or "$LANG_RANDOMSETBACKANTIFORESHADOWGENERIC$"
+  end
+
+  if message ~= nil then
+    briefingRoom.radioManager.play("$LANG_COMMAND$: "..message, "RadioHQNewObjective", delay or 15)
+  end
 end
 
 function briefingRoom.mission.missionFeatures.randomSetbacks.getActiveObjective(predicate)
@@ -166,19 +201,18 @@ function briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(event)
 end
 
 function briefingRoom.mission.missionFeatures.randomSetbacks.fireRandomUnfiredEvent(ignoreChance)
-  local candidates = {}
-  for _,event in pairs(briefingRoom.mission.missionFeatures.randomSetbacks.events) do
-    if not event.fired and briefingRoom.mission.missionFeatures.randomSetbacks.eventMatchesActiveObjective(event) then
-      local chance = math.floor(((event.chance or 100) * briefingRoom.mission.missionFeatures.randomSetbacks.chance) / 100)
-      if ignoreChance or math.random(1, 100) <= chance then
-        table.insert(candidates, event)
-      end
+  local candidates = briefingRoom.mission.missionFeatures.randomSetbacks.getCandidateEvents()
+  local filteredCandidates = {}
+  for _,event in pairs(candidates) do
+    local chance = math.floor(((event.chance or 100) * briefingRoom.mission.missionFeatures.randomSetbacks.chance) / 100)
+    if ignoreChance or math.random(1, 100) <= chance then
+      table.insert(filteredCandidates, event)
     end
   end
 
-  if table.count(candidates) == 0 then return false end
+  if table.count(filteredCandidates) == 0 then return false end
 
-  briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(candidates[math.random(1, table.count(candidates))])
+  briefingRoom.mission.missionFeatures.randomSetbacks.fireEvent(filteredCandidates[math.random(1, table.count(filteredCandidates))])
   return true
 end
 

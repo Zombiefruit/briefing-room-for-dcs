@@ -55,6 +55,16 @@ namespace BriefingRoom4DCS.Generator
                 task.TargetBehavior = Toolbox.RandomFrom(behaviorOptions);
         }
 
+        internal static void ApplyMissionFeatureRecommendations(DBEntryHistoricalProfile profile, List<string> missionFeatures)
+        {
+            if (profile == null || missionFeatures == null || profile.MissionFeatures.Length == 0)
+                return;
+
+            foreach (var feature in profile.MissionFeatures)
+                if (!missionFeatures.Contains(feature))
+                    missionFeatures.Add(feature);
+        }
+
         private static void AddWeighted(List<string> weighted, IEnumerable<string> objectives, List<string> candidates, int weight)
         {
             foreach (var objective in objectives.Where(candidates.Contains))

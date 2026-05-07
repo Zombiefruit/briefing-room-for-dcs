@@ -300,6 +300,7 @@ namespace BriefingRoom4DCS.Mission
             // Generate image files
             BriefingRoom.PrintToLog("Generating images...");
             await Imagery.GenerateTitleImage(database, this);
+            await Imagery.GenerateTargetSiteImage(database, this);
             if (!TemplateRecord.OptionsMission.Contains("DisableKneeboardImages"))
                 await Imagery.GenerateKneeboardImagesAsync(database, this);
 

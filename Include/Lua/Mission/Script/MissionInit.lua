@@ -84,7 +84,8 @@ function briefingRoom.mission.coreFunctions.calculateScore()
 
   local primaryScore = primaryTotal > 0 and math.floor((primaryComplete / primaryTotal) * 70) or 70
   local secondaryScore = secondaryTotal > 0 and math.floor((secondaryComplete / secondaryTotal) * 30) or 30
-  return primaryScore + secondaryScore, primaryComplete, primaryTotal, secondaryComplete, secondaryTotal
+  local storyScoreAdjustment = briefingRoom.mission.state.storyScoreAdjustment or 0
+  return math.max(0, math.min(100, primaryScore + secondaryScore + storyScoreAdjustment)), primaryComplete, primaryTotal, secondaryComplete, secondaryTotal
 end
 
 -- Marks objective with index index as complete, and completes the mission itself if all objectives are complete
@@ -101,6 +102,12 @@ function briefingRoom.mission.coreFunctions.completeObjective(index, failed)
   briefingRoom.mission.state.last_completed_objective = objName
   briefingRoom.mission.state.last_completed_objective_index = index
   briefingRoom.mission.coreFunctions.scheduleObjectiveFollowUps(index, failed)
+  if briefingRoom.storyBeats ~= nil then
+    briefingRoom.storyBeats.fireTrigger(failed and "objective_failed" or "objective_complete")
+  end
+  if briefingRoom.reactive ~= nil then
+    briefingRoom.reactive.fireTrigger(failed and "objective_failed" or "objective_complete")
+  end
   briefingRoom.aircraftActivator.pushFromReserveQueue() -- activate next batch of aircraft (so more CAP will pop up)
   for k,objective in pairs(briefingRoom.mission.objectives) do
     if objective ~= nil and objective.progressionHidden and briefingRoom.mission.coreFunctions.assesCondition(objective.progressionCondition) then
@@ -211,6 +218,117 @@ function briefingRoom.mission.coreFunctions.assesCondition(condition)
     end
 end
 
+function briefingRoom.mission.coreFunctions.playInitialObjectiveReminder()
+  briefingRoom.radioManager.play("$LANG_COMMAND$: $LANG_MISSIONOBJECTIVEREMINDER$", "RadioHQNewObjective", 5)
+
+  local delay = 11
+  for index,objective in pairs(briefingRoom.mission.objectives) do
+    if objective ~= nil and not objective.progressionHiddenBrief and objective.startMinutes > -1 then
+      local objectiveType = objective.isSecondary and "$LANG_SECONDARYOBJECTIVE$" or "$LANG_PRIMARYOBJECTIVE$"
+      briefingRoom.radioManager.play("$LANG_COMMAND$: "..objectiveType..": "..objective.task, "Radio0", delay)
+      delay = delay + math.max(6, briefingRoom.radioManager.getReadingTime(objective.task) + 1)
+    end
+  end
+
+  if briefingRoom.mission.missionFeatures ~= nil and
+    briefingRoom.mission.missionFeatures.randomSetbacks ~= nil and
+    briefingRoom.mission.missionFeatures.randomSetbacks.playForeshadowing ~= nil then
+    briefingRoom.mission.missionFeatures.randomSetbacks.playForeshadowing(delay + 2)
+  end
+end
+
+briefingRoom.mission.progressionChatter = {
+  interval = 30,
+  distanceThresholdsNm = { 50, 25, 10, 5 }
+}
+
+function briefingRoom.mission.coreFunctions.formatProgressionMessage(message, tokens)
+  local text = tostring(message or "")
+  if tokens == nil then return text end
+
+  for token,value in pairs(tokens) do
+    text = string.gsub(text, "{"..token.."}", tostring(value))
+  end
+
+  return text
+end
+
+function briefingRoom.mission.coreFunctions.getNearestPlayerPositionToObjective(objective)
+  if objective == nil or objective.waypoint == nil then return nil end
+
+  local nearestPosition = nil
+  local nearestDistance = nil
+  local players = dcsExtensions.getAllPlayers()
+  for _,player in pairs(players) do
+    if player ~= nil and player.getCoalition ~= nil and player:getCoalition() == briefingRoom.playerCoalition then
+      local playerPosition = dcsExtensions.toVec2(player:getPoint())
+      local distance = dcsExtensions.getDistance(objective.waypoint, playerPosition)
+      if nearestDistance == nil or distance < nearestDistance then
+        nearestDistance = distance
+        nearestPosition = playerPosition
+      end
+    end
+  end
+
+  return nearestPosition
+end
+
+function briefingRoom.mission.coreFunctions.hasRandomSetbackRisk()
+  return briefingRoom.mission.missionFeatures ~= nil and
+    briefingRoom.mission.missionFeatures.randomSetbacks ~= nil and
+    briefingRoom.mission.missionFeatures.randomSetbacks.events ~= nil and
+    table.count(briefingRoom.mission.missionFeatures.randomSetbacks.events) > 0
+end
+
+function briefingRoom.mission.coreFunctions.playProgressionCallout(objective, threshold, distanceNm)
+  local tokens = { distanceNm = distanceNm, objectiveName = objective.name }
+  local message = "$LANG_MISSIONPROGRESSDISTANCECALL$"
+  if threshold <= 10 then
+    message = "$LANG_MISSIONPROGRESSFINALCHECK$"
+  end
+
+  briefingRoom.radioManager.play(
+    "$LANG_COMMAND$: "..briefingRoom.mission.coreFunctions.formatProgressionMessage(message, tokens),
+    "Radio0")
+
+  if threshold == 25 then
+    local targetMessage = briefingRoom.mission.coreFunctions.hasRandomSetbackRisk() and "$LANG_MISSIONPROGRESSTARGETMAYMOVE$" or "$LANG_MISSIONPROGRESSTARGETSTABLE$"
+    briefingRoom.radioManager.play("$LANG_COMMAND$: "..targetMessage, "Radio0", 6)
+  end
+
+  if threshold == 50 and (briefingRoom.reactive ~= nil or briefingRoom.storyBeats ~= nil) then
+    briefingRoom.radioManager.play("$LANG_COMMAND$: $LANG_MISSIONPROGRESSSUPPORTDEPARTED$", "Radio0", 6)
+  end
+end
+
+function briefingRoom.mission.coreFunctions.progressionChatterUpdate(args, time)
+  if briefingRoom.mission.complete then return nil end
+  if not briefingRoom.mission.hasStarted then return time + briefingRoom.mission.progressionChatter.interval end
+
+  for index,objective in pairs(briefingRoom.mission.objectives) do
+    if objective ~= nil and
+      not objective.complete and
+      not objective.progressionHiddenBrief and
+      objective.startMinutes > -1 and
+      objective.waypoint ~= nil then
+      local playerPosition = briefingRoom.mission.coreFunctions.getNearestPlayerPositionToObjective(objective)
+      if playerPosition ~= nil then
+        local distanceNm = math.floor((dcsExtensions.getDistance(objective.waypoint, playerPosition) * 0.000539957) + 0.5)
+        objective.progressionCallouts = objective.progressionCallouts or {}
+        for _,threshold in ipairs(briefingRoom.mission.progressionChatter.distanceThresholdsNm) do
+          if distanceNm <= threshold and objective.progressionCallouts[threshold] ~= true then
+            objective.progressionCallouts[threshold] = true
+            briefingRoom.mission.coreFunctions.playProgressionCallout(objective, threshold, distanceNm)
+            return time + briefingRoom.mission.progressionChatter.interval
+          end
+        end
+      end
+    end
+  end
+
+  return time + briefingRoom.mission.progressionChatter.interval
+end
+
 -- Begins the mission (called when the first player takes off)
 function briefingRoom.mission.coreFunctions.beginMission()
   if briefingRoom.mission.hasStarted then return end -- mission has already started, do nothing
@@ -219,5 +337,7 @@ function briefingRoom.mission.coreFunctions.beginMission()
 
   -- enable the aircraft activator and start spawning aircraft
   briefingRoom.mission.hasStarted = true
+  briefingRoom.mission.coreFunctions.playInitialObjectiveReminder()
+  timer.scheduleFunction(briefingRoom.mission.coreFunctions.progressionChatterUpdate, nil, timer.getTime() + briefingRoom.mission.progressionChatter.interval)
   timer.scheduleFunction(briefingRoom.aircraftActivator.update, nil, timer.getTime() + briefingRoom.aircraftActivator.getRandomInterval())
 end

@@ -52,6 +52,10 @@ namespace BriefingRoom4DCS.Template
         private List<string> MissionFeatures_ = new();
         public int RandomSetbackChance { get { return RandomSetbackChance_; } set { RandomSetbackChance_ = Toolbox.Clamp(value, 0, 100); } }
         private int RandomSetbackChance_ = 100;
+        public int ReactiveScriptingIntensity { get { return ReactiveScriptingIntensity_; } set { ReactiveScriptingIntensity_ = Toolbox.Clamp(value, 0, 100); } }
+        private int ReactiveScriptingIntensity_ = 50;
+        public int StoryBeatDensity { get { return StoryBeatDensity_; } set { StoryBeatDensity_ = Toolbox.Clamp(value, 0, 100); } }
+        private int StoryBeatDensity_ = 50;
         public List<string> Mods { get { return Mods_; } set { Mods_ = Database.CheckIDs<DBEntryDCSMod>(value.ToArray()).ToList(); } }
         private List<string> Mods_ = new();
         public FogOfWar OptionsFogOfWar { get; set; }
@@ -110,6 +114,8 @@ namespace BriefingRoom4DCS.Template
                 "FriendlyTankerBoom"
             };
             RandomSetbackChance = 100;
+            ReactiveScriptingIntensity = 50;
+            StoryBeatDensity = 50;
 
             Mods = new List<string>();
 
@@ -162,6 +168,8 @@ namespace BriefingRoom4DCS.Template
 
             MissionFeatures = ini.GetValueDistinctList<string>("MissionFeatures", "MissionFeatures");
             RandomSetbackChance = ini.GetValue("MissionFeatures", "RandomSetbackChance", RandomSetbackChance);
+            ReactiveScriptingIntensity = ini.GetValue("MissionFeatures", "ReactiveScriptingIntensity", ReactiveScriptingIntensity);
+            StoryBeatDensity = ini.GetValue("MissionFeatures", "StoryBeatDensity", StoryBeatDensity);
 
             Mods = ini.GetValueArray<string>("Mods", "Mods").ToList();
 
@@ -221,6 +229,8 @@ namespace BriefingRoom4DCS.Template
 
             ini.SetValueArray("MissionFeatures", "MissionFeatures", MissionFeatures.ToArray());
             ini.SetValue("MissionFeatures", "RandomSetbackChance", RandomSetbackChance);
+            ini.SetValue("MissionFeatures", "ReactiveScriptingIntensity", ReactiveScriptingIntensity);
+            ini.SetValue("MissionFeatures", "StoryBeatDensity", StoryBeatDensity);
 
             ini.SetValueArray("Mods", "Mods", Mods.ToArray());
 

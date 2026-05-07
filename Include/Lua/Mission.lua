@@ -332,6 +332,7 @@ mission =
     ["pictureFileNameB"] = 
     {
       [1] = "ResKey_TitleImage_$MISSIONID$",
+      $BRIEFINGPICTUREFILENAMESBLUE$
     },
     ["coalition"] = 
     {

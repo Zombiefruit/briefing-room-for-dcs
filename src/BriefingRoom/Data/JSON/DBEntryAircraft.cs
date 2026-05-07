@@ -176,19 +176,72 @@ namespace BriefingRoom4DCS.Data
             if (Payloads.Count == 0)
                 return new Dictionary<int, Dictionary<string, object>>();
             var options = Payloads.Where(x => x.tasks.Contains((int)task) && (int)x.decade <= (int)decade).ToList();
+            options = RefinePayloadOptionsForTask(options, task, decade);
             if (options.Count == 0)
             {
                 options = Payloads.Where(x => (int)x.decade <= (int)decade).ToList();
+                options = RefinePayloadOptionsForTask(options, task, decade);
                 if (options.Count == 0)
                 {
                     BriefingRoom.PrintToLog($"No payloads found for {DCSID} with task {task} and decade {(int)decade}. Using all available payloads.", LogMessageErrorLevel.Warning);
                     options = Payloads.Where(x => x.tasks.Contains((int)task)).ToList();
+                    options = RefinePayloadOptionsForTask(options, task, decade);
                     if (options.Count == 0)
                         options = Payloads;
                 }
             }
             var payload = Toolbox.RandomFrom(options);
             return payload.pylons.Where(x => x != null).ToDictionary(x => x.num, x => new Dictionary<string, object> { { "CLSID", x.CLSID }, { "settings", x.settings } });
+        }
+
+        private static List<Payload> RefinePayloadOptionsForTask(List<Payload> options, DCSTask task, Decade decade)
+        {
+            if (task != DCSTask.PinpointStrike || options.Count == 0)
+                return options;
+
+            var precisionOptions = options
+                .Where(x => (int)x.decade <= (int)decade && IsPrecisionStrikePayload(x))
+                .ToList();
+            if (precisionOptions.Count > 0)
+                return precisionOptions;
+
+            var pointTargetOptions = options
+                .Where(x => (int)x.decade <= (int)decade && !IsAreaEffectPayload(x))
+                .ToList();
+            return pointTargetOptions.Count > 0 ? pointTargetOptions : options;
+        }
+
+        private static bool IsPrecisionStrikePayload(Payload payload)
+        {
+            var text = GetPayloadSearchText(payload);
+            string[] precisionTerms =
+            [
+                "GBU", "JDAM", "JSOW", "LGB", "PAVE", "PAVEWAY", "WALLEYE", "HOBOS",
+                "AGM-65", "MAVERICK", "KH-29", "KAB", "LS-6", "GB-6", "S-25L", "BETAB"
+            ];
+
+            return precisionTerms.Any(text.Contains) && !IsAreaEffectPayload(payload);
+        }
+
+        private static bool IsAreaEffectPayload(Payload payload)
+        {
+            var text = GetPayloadSearchText(payload);
+            string[] areaEffectTerms =
+            [
+                "CBU", "RBK", "ROCKEYE", "MK20", "MK-20", "BL755", "AO-1", "PTAB",
+                "M151", "MK5", "WP156", "SNEB", "HYDRA", "ZUNI", "LAU-3", "LAU-10",
+                "LAU-68", "ROCKET"
+            ];
+
+            return areaEffectTerms.Any(text.Contains);
+        }
+
+        private static string GetPayloadSearchText(Payload payload)
+        {
+            var pylonText = payload.pylons == null
+                ? ""
+                : string.Join(" ", payload.pylons.Where(x => x != null).Select(x => x.CLSID));
+            return $"{payload.name} {payload.displayName} {pylonText}".ToUpperInvariant();
         }
 
         internal void GetDCSPayloads(IDatabase database)

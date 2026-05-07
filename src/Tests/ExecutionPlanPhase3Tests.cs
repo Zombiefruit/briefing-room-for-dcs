@@ -53,6 +53,7 @@ public class ExecutionPlanPhase3Tests
     {
         var lua = InvokeBuildRandomSetbackEventsLua();
 
+        Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks = briefingRoom.mission.missionFeatures.randomSetbacks or {}", lua);
         Assert.Contains("id = \"target_relocated\"", lua);
         Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.relocateObjective(event)", lua);
         Assert.Contains("id = \"sam_active\"", lua);
@@ -61,6 +62,55 @@ public class ExecutionPlanPhase3Tests
         Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.increaseTargetCount(event)", lua);
         Assert.Contains("id = \"ground_push_stalled\"", lua);
         Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.stallFriendlyPush()", lua);
+        Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.foreshadowChance", lua);
+        Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.antiForeshadowChance", lua);
+        Assert.Contains("foreshadowMessage", lua);
+        Assert.Contains("antiForeshadowMessage", lua);
+        Assert.Contains("id = \"civilian_traffic_restriction\"", lua);
+        Assert.Contains("id = \"weather_window_closing\"", lua);
+        Assert.Contains("id = \"tanker_offline\"", lua);
+        Assert.Contains("id = \"supporting_force_retreating\"", lua);
+        Assert.Contains("id = \"enemy_decoys_reported\"", lua);
+        Assert.Contains("id = \"command_authority_delay\"", lua);
+        Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.intervalMin", lua);
+        Assert.Contains("briefingRoom.mission.missionFeatures.randomSetbacks.intervalMax", lua);
+    }
+
+    [Fact]
+    public void RandomSetbacksRuntimeCanForeshadowOrAntiForeshadowSetbacksAtMissionStart()
+    {
+        var lua = File.ReadAllText(Path.Combine(
+            BriefingRoom.GetBriefingRoomRootPath(),
+            "Include",
+            "Lua",
+            "MissionFeatures",
+            "RandomSetbacks.lua"));
+
+        Assert.Contains("playForeshadowing", lua);
+        Assert.Contains("getCandidateEvents", lua);
+        Assert.Contains("event.foreshadowMessage", lua);
+        Assert.Contains("event.antiForeshadowMessage", lua);
+        Assert.Contains("RandomSetbackAntiForeshadow", File.ReadAllText(Path.Combine(
+            BriefingRoom.GetBriefingRoomRootPath(),
+            "Database",
+            "Language",
+            "en.ini")));
+    }
+
+    [Fact]
+    public void RandomSetbackGeneratedConfigInitializesTablesBeforeIndexingThem()
+    {
+        var lua = InvokeBuildRandomSetbackEventsLua();
+
+        Assert.True(
+            lua.IndexOf("briefingRoom.mission = briefingRoom.mission or {}", StringComparison.Ordinal) <
+            lua.IndexOf("briefingRoom.mission.missionFeatures = briefingRoom.mission.missionFeatures or {}", StringComparison.Ordinal));
+        Assert.True(
+            lua.IndexOf("briefingRoom.mission.missionFeatures = briefingRoom.mission.missionFeatures or {}", StringComparison.Ordinal) <
+            lua.IndexOf("briefingRoom.mission.missionFeatures.randomSetbacks = briefingRoom.mission.missionFeatures.randomSetbacks or {}", StringComparison.Ordinal));
+        Assert.True(
+            lua.IndexOf("briefingRoom.mission.missionFeatures.randomSetbacks = briefingRoom.mission.missionFeatures.randomSetbacks or {}", StringComparison.Ordinal) <
+            lua.IndexOf("briefingRoom.mission.missionFeatures.randomSetbacks.chance =", StringComparison.Ordinal));
     }
 
     [Fact]

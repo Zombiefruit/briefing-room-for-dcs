@@ -1,0 +1,91 @@
+.mission-dynamics {
+    border: 1px solid #b8c6d8;
+    border-radius: 6px;
+    margin-top: 1rem;
+    padding: .85rem;
+    background: #f7f9fc;
+}
+
+.mission-dynamics-header {
+    align-items: flex-start;
+    display: flex;
+    gap: .75rem;
+    justify-content: space-between;
+}
+
+.mission-dynamics-header h5 {
+    margin: 0 0 .25rem 0;
+}
+
+.mission-dynamics-header p,
+.mission-dynamics-note {
+    color: #4d5d70;
+    font-size: .9rem;
+    margin: 0;
+}
+
+.mission-dynamics-badge {
+    border: 1px solid #7f99b8;
+    border-radius: 4px;
+    color: #1d4f86;
+    flex-shrink: 0;
+    font-size: .78rem;
+    padding: .2rem .45rem;
+    text-transform: uppercase;
+}
+
+.mission-dynamics-grid {
+    display: grid;
+    gap: .5rem;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    margin: .75rem 0;
+}
+
+.mission-dynamics-item {
+    align-items: flex-start;
+    border: 1px solid #ced7e3;
+    border-radius: 6px;
+    display: flex;
+    gap: .5rem;
+    padding: .55rem;
+}
+
+.mission-dynamics-item strong,
+.mission-dynamics-item small,
+.mission-dynamics-item span:not(.mission-dynamics-icon) {
+    display: block;
+}
+
+.mission-dynamics-item small {
+    color: #5c6b7c;
+    line-height: 1.2;
+}
+
+.mission-dynamics-item span:not(.mission-dynamics-icon) {
+    color: #244f7c;
+    font-size: .78rem;
+    font-weight: 700;
+    margin-top: .25rem;
+}
+
+.mission-dynamics-item.is-disabled {
+    opacity: .62;
+}
+
+.mission-dynamics-item.is-enabled {
+    border-color: #2d78c4;
+    background: #eef6ff;
+}
+
+.mission-dynamics-icon {
+    color: #2d78c4;
+    margin-top: .15rem;
+}
+
+.mission-dynamics-note + .mission-dynamics-note {
+    margin-top: .25rem;
+}
+
+.mission-dynamics-controls {
+    margin-top: .75rem;
+}

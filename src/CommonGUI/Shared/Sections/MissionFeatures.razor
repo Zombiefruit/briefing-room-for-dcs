@@ -9,16 +9,77 @@
         GroupingField="@(item => item.Category.Get(briefingRoom.LanguageKey))" ValueField="@(item =>item.ID)"
         SelectedValues="Template.MissionFeatures" TItem="DatabaseEntryInfo" TItemOutput="string">
     </CheckBoxList>
-    @if (Template.MissionFeatures.Contains("RandomSetbacks"))
-    {
-        <div class="form-group">
-            <label>@briefingRoom.Translate("RandomSetbackChance")</label>
-            <InputNumber class="form-control" min="0" max="100" @bind-Value="Template.RandomSetbackChance"></InputNumber>
-            <small class="form-text text-muted">@briefingRoom.Translate("RandomSetbackChanceDescription")</small>
+    <div class="mission-dynamics">
+        <div class="mission-dynamics-header">
+            <div>
+                <h5>@briefingRoom.Translate("MissionDynamics")</h5>
+                <p>@briefingRoom.Translate("MissionDynamicsDescription")</p>
+            </div>
+            <span class="mission-dynamics-badge">@briefingRoom.Translate("MissionDynamicsDcsBriefing")</span>
         </div>
-    }
+        <div class="mission-dynamics-grid">
+            <div class="mission-dynamics-item @(StatusClass("RandomSetbacks"))">
+                <span class="oi oi-warning mission-dynamics-icon" aria-hidden="true"></span>
+                <div>
+                    <strong>@briefingRoom.Translate("MissionDynamicsSetbacks")</strong>
+                    <small>@briefingRoom.Translate("MissionDynamicsSetbacksDescription")</small>
+                    <span>@DynamicsStatus("RandomSetbacks")</span>
+                </div>
+            </div>
+            <div class="mission-dynamics-item @(StatusClass("ReactiveScripting"))">
+                <span class="oi oi-random mission-dynamics-icon" aria-hidden="true"></span>
+                <div>
+                    <strong>@briefingRoom.Translate("MissionDynamicsReactive")</strong>
+                    <small>@briefingRoom.Translate("MissionDynamicsReactiveDescription")</small>
+                    <span>@DynamicsStatus("ReactiveScripting")</span>
+                </div>
+            </div>
+            <div class="mission-dynamics-item @(StatusClass("StoryBeats"))">
+                <span class="oi oi-chat mission-dynamics-icon" aria-hidden="true"></span>
+                <div>
+                    <strong>@briefingRoom.Translate("MissionDynamicsStory")</strong>
+                    <small>@briefingRoom.Translate("MissionDynamicsStoryDescription")</small>
+                    <span>@DynamicsStatus("StoryBeats")</span>
+                </div>
+            </div>
+        </div>
+        <p class="mission-dynamics-note">@briefingRoom.Translate("MissionDynamicsHistoricalProfileNote")</p>
+        <p class="mission-dynamics-note">@briefingRoom.Translate("MissionDynamicsTargetImageryNote")</p>
+        <div class="mission-dynamics-controls">
+            @if (IsSelected("RandomSetbacks"))
+            {
+                <div class="form-group">
+                    <label>@briefingRoom.Translate("RandomSetbackChance")</label>
+                    <InputNumber class="form-control" min="0" max="100" @bind-Value="Template.RandomSetbackChance"></InputNumber>
+                    <small class="form-text text-muted">@briefingRoom.Translate("RandomSetbackChanceDescription")</small>
+                </div>
+            }
+            @if (IsSelected("ReactiveScripting"))
+            {
+                <div class="form-group">
+                    <label>@briefingRoom.Translate("ReactiveScriptingIntensity")</label>
+                    <InputNumber class="form-control" min="0" max="100" @bind-Value="Template.ReactiveScriptingIntensity"></InputNumber>
+                    <small class="form-text text-muted">@briefingRoom.Translate("ReactiveScriptingIntensityDescription")</small>
+                </div>
+            }
+            @if (IsSelected("StoryBeats"))
+            {
+                <div class="form-group">
+                    <label>@briefingRoom.Translate("StoryBeatDensity")</label>
+                    <InputNumber class="form-control" min="0" max="100" @bind-Value="Template.StoryBeatDensity"></InputNumber>
+                    <small class="form-text text-muted">@briefingRoom.Translate("StoryBeatDensityDescription")</small>
+                </div>
+            }
+        </div>
+    </div>
 </div>
 @code {
     [Parameter] public string SearchTerm { get; set; }
     [Parameter] public MissionTemplate Template { get; set; }
+
+    private bool IsSelected(string featureId) => Template.MissionFeatures.Contains(featureId);
+
+    private string StatusClass(string featureId) => IsSelected(featureId) ? "is-enabled" : "is-disabled";
+
+    private string DynamicsStatus(string featureId) => briefingRoom.Translate(IsSelected(featureId) ? "Enabled" : "Disabled");
 }

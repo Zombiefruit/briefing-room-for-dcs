@@ -35,6 +35,32 @@
     font-weight: bold;
 }
 
+.execution-plan-build-badge {
+    align-items: center;
+    align-self: center;
+    background: #e9f4ff;
+    border: 1px solid #2d7dd2;
+    border-radius: 4px;
+    color: #0f4f82;
+    display: inline-flex;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-right: auto;
+    max-width: 24rem;
+    min-height: 1.75rem;
+    overflow: hidden;
+    padding: 0.25rem 0.55rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.darkMode .execution-plan-build-badge {
+    background: #10283d;
+    border-color: #5aa7e8;
+    color: #cde8ff;
+}
+
 .top-row ::deep a,
 .top-row .btn-link {
     white-space: nowrap;

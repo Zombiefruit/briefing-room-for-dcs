@@ -51,6 +51,8 @@ namespace BriefingRoom4DCS.Template
         internal string FlightPlanTheaterDestinationAirbase { get; init; }
         internal List<string> MissionFeatures { get; init; }
         internal int RandomSetbackChance { get; init; }
+        internal int ReactiveScriptingIntensity { get; init; }
+        internal int StoryBeatDensity { get; init; }
         internal List<string> Mods { get; init; }
         internal List<MissionTemplateObjectiveRecord> Objectives { get; init; }
         internal FogOfWar OptionsFogOfWar { get; init; }
@@ -105,6 +107,8 @@ namespace BriefingRoom4DCS.Template
             Mods = GetMods(database, template);
             MissionFeatures = template.MissionFeatures;
             RandomSetbackChance = template.RandomSetbackChance;
+            ReactiveScriptingIntensity = template.ReactiveScriptingIntensity;
+            StoryBeatDensity = template.StoryBeatDensity;
             Objectives = template.Objectives.Select(x => new MissionTemplateObjectiveRecord(x)).ToList();
             OptionsFogOfWar = template.OptionsFogOfWar;
             OptionsMission = template.OptionsMission;

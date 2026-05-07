@@ -96,6 +96,7 @@ namespace BriefingRoom4DCS.Generator.Mission
             mission.SetValue("TrigFlags", "");
             mission.SetValue("TrigConditions", "");
             mission.SetValue("TrigRules", "");
+            mission.SetValue("BriefingPictureFileNamesBlue", "");
 
 
             foreach (string oggFile in briefingRoom.Database.Common.CommonOGG)
@@ -457,7 +458,13 @@ namespace BriefingRoom4DCS.Generator.Mission
         {
             BriefingRoom.PrintToLog("Generating mission features...");
             mission.AppendValue("ScriptMissionFeatures", ""); // Just in case there's no features
-            foreach (var templateFeature in mission.TemplateRecord.MissionFeatures)
+            var missionFeatures = mission.TemplateRecord.MissionFeatures.ToList();
+            var historicalProfile = HistoricalProfileSelector.GetMatchingProfile(
+                briefingRoom.Database,
+                mission.TemplateRecord.ContextSituation,
+                mission.TemplateRecord.ContextDecade);
+            HistoricalProfileSelector.ApplyMissionFeatureRecommendations(historicalProfile, missionFeatures);
+            foreach (var templateFeature in missionFeatures)
                 FeaturesMission.GenerateMissionFeature(briefingRoom, ref mission, templateFeature);
             mission.SaveStage(MissionStageName.MissionFeatures);
         }

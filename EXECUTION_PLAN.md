@@ -188,6 +188,70 @@ Description=Coalition air campaign against Iraqi air defenses and SCUD missile s
 
 ---
 
+## Phase 5b: Interactive Radio / Dialogue Acknowledgements
+
+**User ask:** More mission-state radio chatter, with certain dialogue beats waiting for player acknowledgement. Spacebar would be ideal for these acknowledgements.
+
+### Design
+
+The mission scripting layer can reliably create F10 radio acknowledgement commands. A bare keyboard-spacebar capture is not exposed through ordinary mission Lua, so the implementation should use an abstraction:
+
+| Input path | Use |
+|---|---|
+| F10 acknowledgement command | Default, reliable in generated missions |
+| User flag acknowledgement | Allows handcrafted/training-style missions to bind a trigger to the same dialogue step |
+| Optional spacebar trigger | Only if DCS Mission Editor trigger support can be generated safely for the target mission type |
+
+### Runtime behavior
+
+- Dialogue chains can pause at authored acknowledgement points.
+- While paused, a translated prompt is shown and a mission command is added.
+- When acknowledged, the command is removed, a flag/state value is set, and the next message/effect in the chain fires.
+- Random setbacks and story beats can use the same gate for command confirmations, ROE changes, target ID uncertainty, rescue choices, and friendly-force cover requests.
+
+### Files
+
+- `Include/Lua/Mission/Script/RadioManager.lua` — queue/gated-message support
+- `Include/Lua/Mission/Script/F10Menu.lua` — acknowledgement commands
+- `Include/Lua/MissionFeatures/StoryBeats.lua` — dialogue chain gate hooks
+- `Database/Language/` — acknowledgement prompt and response text
+- `src/BriefingRoom/Generator/MissionGenerator/FeaturesMission.cs` — generated dialogue-chain config
+
+---
+
+## Phase 5c: Generator/Desktop UI Cleanup Pass
+
+**User ask:** After all pressing issues are finished, and before Phase 6, do a quick pass on the desktop generator UI because the current experience is not good enough.
+
+### Scope
+
+- Focus on the desktop/CommonGUI experience the user is actually running.
+- Improve discoverability and layout for the new advanced mission systems: random setback chance, reactive scripting intensity, story beat density, advanced scenario mechanics, historical profile context, and target imagery status.
+- Reduce visual clutter in the generator tabs without hiding important controls.
+- Make advanced controls feel grouped and intentional instead of tacked on.
+- Add clearer translated labels/descriptions for controls that currently rely on implementation-y wording.
+- Preserve existing workflows and template compatibility.
+
+### Design priorities
+
+| Area | Goal |
+|---|---|
+| Advanced mission features | Group Phase 3-5 controls into a coherent "Mission Dynamics" style section. |
+| Historical/scenario context | Surface selected/auto-matched profile context so users understand why units/objectives/scripts changed. |
+| Briefing/map outputs | Make target imagery and DCS-briefing behavior visible without requiring web-app assumptions. |
+| Error prevention | Clarify high-risk/advanced settings and improve defaults. |
+| Desktop polish | Tighten spacing, labels, descriptions, and visual hierarchy in `CommonGUI`/desktop shared components. |
+
+### Files
+
+- `src/CommonGUI/` — shared desktop UI components and styling
+- `src/CommonGUI/Shared/` — layout/badge/navigation polish
+- `Database/Language/` — all visible text
+- `src/BriefingRoom/Template/` — only if additional UI state needs persistence
+- `src/Tests/` — template/UI-state regression coverage where practical
+
+---
+
 ## Phase 6: LangGraph Agent for Natural Language Mission Generation
 
 **User ask:** An LLM agent that takes natural language prompts ("Give me a 1980s Israeli air campaign against Syrian SAM sites") and constructs a valid BriefingRoom mission using tools, incorporating historical context and non-determinism.
@@ -250,7 +314,8 @@ User prompt
 | 5 | Random setbacks | 4–6 hrs | High — user's most requested feature |
 | 6 | Historical profile layer | 3–4 hrs | Medium — mostly data authoring |
 | 7 | Target site imagery | 4–8 hrs | Medium — depends on tile source |
-| 8 | LangGraph agent | 2–3 days | High ceiling — separate project |
+| 8 | Desktop/CommonGUI cleanup pass | 4–8 hrs | High — makes all new Phase 3-5 systems understandable |
+| 9 | LangGraph agent | 2–3 days | High ceiling — separate project |
 
 ---
 
@@ -258,5 +323,6 @@ User prompt
 
 - Bugs 1–3 are independent and can be fixed in any order or in parallel.
 - Story beat infrastructure (Phase 2) is a prerequisite for random setbacks (Phase 3) — do 2 before 3.
+- The UI cleanup pass happens after Phase 5/5b pressing gameplay issues, before Phase 6.
 - The LangGraph agent (Phase 6) is a standalone Python project and can be developed in parallel with any of the above.
 - All commits must follow `Added:` / `Updated:` / `Fixed:` prefix convention and include `(AI Written)` in the subject line per CONTRIBUTING.md.
